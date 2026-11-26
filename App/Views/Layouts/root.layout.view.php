@@ -17,6 +17,7 @@ $isHomeIndex = $currentController === 'home' && $currentAction === 'index';
     <title>CARENT - Autopožičovňa</title>
     <link rel="stylesheet" href="<?= $link->asset('css/style.css') ?>">
     <link rel="icon" type="image/png" href="<?= $link->asset('favicons/carent-logo.png') ?>">
+    <script src="<?= $link->asset('js/carent.js') ?>" defer></script>
 </head>
 <body class="<?= $isHomeIndex ? 'dark-theme' : '' ?>">
 

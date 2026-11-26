@@ -16,7 +16,10 @@ $defaultDate = $reservation->getDate() !== ''
             <p>Vyberte vozidlo z ponuky a vyplňte údaje o zákazníkovi</p>
         </div>
 
-        <form class="filter-form" action="<?= $link->url('reservation.save') ?>" method="post">
+        <form id="reservation-form"
+              class="filter-form"
+              action="<?= $link->url('reservation.save') ?>"
+              method="post">
             <input type="hidden" name="id" value="<?= $reservation->getId() ?>">
 
             <div class="filter-grid">
@@ -25,6 +28,8 @@ $defaultDate = $reservation->getDate() !== ''
                     <select id="car" name="car" required>
                         <?php foreach ($cars as $carItem) : ?>
                             <option value="<?= $carItem->getId() ?>"
+                                    data-price="<?= $carItem->getPrice() ?>"
+                                    data-title="<?= e($carItem->getTitle()) ?>"
                                     <?= $reservation->getCarId() === $carItem->getId() ? 'selected' : '' ?>>
                                 <?= e($carItem->getTitle()) ?>
                                 (<?= number_format($carItem->getPrice(), 2, ',', ' ') ?> € / deň)
@@ -64,6 +69,11 @@ $defaultDate = $reservation->getDate() !== ''
                     <label for="days">Počet dní prenájmu</label>
                     <input type="number" id="days" name="days" min="1" max="365" required
                            value="<?= $reservation->getDays() ?>">
+                    <div class="quick-days">
+                        <button type="button" class="btn-chip" data-days="2">Víkend (2 dni)</button>
+                        <button type="button" class="btn-chip" data-days="7">Týždeň (7 dní)</button>
+                        <button type="button" class="btn-chip" data-days="14">2 týždne</button>
+                    </div>
                 </div>
 
                 <div class="form-group">
@@ -81,6 +91,8 @@ $defaultDate = $reservation->getDate() !== ''
                     </select>
                 </div>
             </div>
+
+            <div id="reservation-summary" class="reservation-summary"></div>
 
             <div class="filter-actions">
                 <button type="submit" class="btn-dark">

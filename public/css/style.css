@@ -639,3 +639,135 @@ img {
         gap: 16px;
     }
 }
+
+/* ==========================================================================
+   8. INTERAKTÍVNE PRVKY (JAVASCRIPT)
+   ========================================================================== */
+.car-card[hidden],
+.empty-state[hidden] {
+    display: none;
+}
+
+button.btn-card {
+    background-color: var(--bg-white);
+    font-family: inherit;
+    cursor: pointer;
+    width: 100%;
+}
+
+.empty-state {
+    background-color: var(--bg-white);
+    border: 1px dashed var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 40px 24px;
+    text-align: center;
+    margin-top: 16px;
+}
+
+.empty-state h3 {
+    font-size: 1.15rem;
+    margin-bottom: 8px;
+}
+
+.empty-state p {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin-bottom: 20px;
+}
+
+.quick-days {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.btn-chip {
+    background-color: var(--bg-light);
+    color: var(--text-dark);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-pill);
+    padding: 4px 10px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.btn-chip:hover,
+.btn-chip-active {
+    background-color: var(--bg-dark);
+    color: var(--text-light);
+    border-color: var(--bg-dark);
+}
+
+.reservation-summary {
+    background-color: var(--bg-light);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    margin-bottom: 24px;
+}
+
+.reservation-summary h3 {
+    font-size: 1rem;
+    margin-bottom: 14px;
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.summary-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.summary-item span {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.summary-item strong {
+    font-size: 0.92rem;
+}
+
+.summary-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-color);
+    font-size: 1rem;
+}
+
+.summary-total strong {
+    font-size: 1.35rem;
+}
+
+.form-group input.input-error {
+    border-color: #dc3545;
+}
+
+.form-group input.input-warning {
+    border-color: #d97706;
+}
+
+.field-feedback {
+    font-size: 0.78rem;
+    color: #dc3545;
+}
+
+.field-feedback.feedback-warning {
+    color: #b45309;
+}
+
+@media (max-width: 768px) {
+    .summary-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
