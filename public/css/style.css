@@ -771,3 +771,25 @@ button.btn-card {
         grid-template-columns: repeat(2, 1fr);
     }
 }
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.user-badge {
+    font-size: 0.85rem;
+    color: #cccccc;
+    font-weight: 500;
+}
+
+.auth-alert {
+    background-color: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    font-size: 0.9rem;
+}

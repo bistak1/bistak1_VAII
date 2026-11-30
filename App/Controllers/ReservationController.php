@@ -11,34 +11,58 @@ use Framework\Http\Responses\Response;
 
 /**
  * Class ReservationController
- * Handles CRUD operations for vehicle reservations and their relation to Car.
+ * Handles CRUD operations for vehicle reservations with role and ownership authorization.
  *
  * @package App\Controllers
  */
 class ReservationController extends BaseController
 {
     /**
-     * Authorizes controller actions.
+     * Authorizes controller actions based on login state, role, and record ownership.
      *
      * @param Request $request The incoming request.
      * @param string $action The action name to authorize.
-     * @return bool Returns true, allowing all actions.
+     * @return bool
+     * @throws Exception
      */
     public function authorize(Request $request, string $action): bool
     {
-        return true;
+        if (!$this->user->isLoggedIn()) {
+            return false;
+        }
+
+        if ($this->user->isAdmin()) {
+            return true;
+        }
+
+        if (in_array($action, ['index', 'create'], true)) {
+            return true;
+        }
+
+        $id = (int)$request->value('id');
+        if ($action === 'save' && $id === 0) {
+            return true;
+        }
+
+        $reservation = Reservation::getOne($id);
+        return $reservation !== null && $reservation->getUserId() === $this->user->getId();
     }
 
     /**
-     * Displays the list of all reservations (Read).
+     * Displays reservations (all for admin, only own for regular users).
      *
      * @param Request $request The incoming request.
-     * @return Response The rendered HTML response.
-     * @throws Exception If the database query fails.
+     * @return Response
+     * @throws Exception
      */
     public function index(Request $request): Response
     {
-        $reservations = Reservation::getAll(orderBy: 'id DESC');
+        if ($this->user->isAdmin()) {
+            $reservations = Reservation::getAll(orderBy: 'id DESC');
+        } else {
+            $reservations = Reservation::getAll('user_id = ?', [$this->user->getId()], 'id DESC');
+        }
+
         return $this->html(compact('reservations'));
     }
 
@@ -46,13 +70,15 @@ class ReservationController extends BaseController
      * Displays the form for creating a new reservation (Create).
      *
      * @param Request $request The incoming request.
-     * @return Response The rendered form view.
-     * @throws Exception If loading cars fails.
+     * @return Response
+     * @throws Exception
      */
     public function create(Request $request): Response
     {
         $cars = Car::getAll(orderBy: 'title ASC');
         $reservation = new Reservation();
+        $reservation->setCustomer($this->user->getName() ?? '');
+        $reservation->setEmail($this->user->getEmail() ?? '');
 
         $preselectedCar = (int)$request->value('car');
         if ($preselectedCar > 0) {
@@ -68,8 +94,8 @@ class ReservationController extends BaseController
      * Displays the form for editing an existing reservation (Update).
      *
      * @param Request $request The incoming request.
-     * @return Response The rendered form view or redirect.
-     * @throws Exception If the database query fails.
+     * @return Response
+     * @throws Exception
      */
     public function edit(Request $request): Response
     {
@@ -88,8 +114,8 @@ class ReservationController extends BaseController
      * Saves a new or edited reservation to the database.
      *
      * @param Request $request The incoming request.
-     * @return Response Redirects to the reservations list.
-     * @throws Exception If saving fails.
+     * @return Response
+     * @throws Exception
      */
     public function save(Request $request): Response
     {
@@ -101,6 +127,14 @@ class ReservationController extends BaseController
         $reservation = ($id > 0 ? Reservation::getOne($id) : null) ?? new Reservation();
 
         $reservation->setFromRequest($request);
+
+        if ($id === 0) {
+            $reservation->setUserId($this->user->getId());
+        }
+        if (!$this->user->isAdmin()) {
+            $reservation->setStatus('Čaká na schválenie');
+        }
+
         $reservation->save();
 
         return $this->redirect($this->url('reservation.index'));
@@ -110,8 +144,8 @@ class ReservationController extends BaseController
      * Deletes a reservation from the database (Delete).
      *
      * @param Request $request The incoming request.
-     * @return Response Redirects to the reservations list.
-     * @throws Exception If deletion fails.
+     * @return Response
+     * @throws Exception
      */
     public function delete(Request $request): Response
     {

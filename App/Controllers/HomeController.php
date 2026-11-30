@@ -18,14 +18,19 @@ class HomeController extends BaseController
 {
     /**
      * Authorizes controller actions.
+     * Public pages (index, catalog) are open to everyone; CRUD actions require admin role.
      *
      * @param Request $request The incoming request.
      * @param string $action The action name to authorize.
-     * @return bool Returns true, allowing all actions.
+     * @return bool
      */
     public function authorize(Request $request, string $action): bool
     {
-        return true;
+        if (in_array($action, ['index', 'catalog'], true)) {
+            return true;
+        }
+
+        return $this->user->isLoggedIn() && $this->user->isAdmin();
     }
 
     /**

@@ -1,40 +1,42 @@
 <?php
 
-/** @var string|null $message */
 /** @var \Framework\Support\LinkGenerator $link */
-/** @var \Framework\Support\View $view */
-
-$view->setLayout('auth');
+/** @var string|null $message */
+/** @var string $email */
 ?>
+<section class="filter-section">
+    <div class="container">
+        <div class="section-heading">
+            <h1>Prihlásenie do účtu</h1>
+            <p>Prihláste sa pre správu rezervácií a vozidiel CARENT</p>
+        </div>
 
-<div class="container">
-    <div class="row">
-        <div class="col-sm-9 col-md-7 col-lg-5 mx-auto">
-            <div class="card card-signin my-5">
-                <div class="card-body">
-                    <h5 class="card-title text-center">Username</h5>
-                    <div class="text-center text-danger mb-3">
-                        <?= e($message ?? null) ?>
-                    </div>
-                    <form class="form-signin" method="post" action="<?= $link->url("login") ?>">
-                        <div class="form-label-group mb-3">
-                            <label for="username" class="form-label">Username</label>
-                            <input name="username" type="text" id="username" class="form-control" placeholder="Username"
-                                   required autofocus>
-                        </div>
+        <?php if (!empty($message)) : ?>
+            <p class="auth-alert"><?= e($message) ?></p>
+        <?php endif; ?>
 
-                        <div class="form-label-group mb-3">
-                            <label for="password" class="form-label">Password</label>
-                            <input name="password" type="password" id="password" class="form-control"
-                                   placeholder="Password" required>
-                        </div>
-                        <div class="text-center">
-                            <button class="btn btn-primary" type="submit" name="submit">Log in
-                            </button>
-                        </div>
-                    </form>
+        <form class="filter-form" action="<?= $link->url('auth.login') ?>" method="post">
+            <div class="filter-grid">
+                <div class="form-group">
+                    <label for="email">E-mail</label>
+                    <input type="email" id="email" name="email" required
+                           value="<?= e($email ?? '') ?>"
+                           placeholder="napr. user@carent.sk">
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Heslo</label>
+                    <input type="password" id="password" name="password" required
+                           placeholder="Zadajte heslo">
                 </div>
             </div>
-        </div>
+
+            <div class="filter-actions">
+                <button type="submit" class="btn-dark">Prihlásiť sa</button>
+                <a href="<?= $link->url('auth.register') ?>" class="btn-text">
+                    Nemáte účet? Zaregistrujte sa
+                </a>
+            </div>
+        </form>
     </div>
-</div>
+</section>

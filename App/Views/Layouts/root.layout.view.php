@@ -31,7 +31,22 @@ $isHomeIndex = $currentController === 'home' && $currentAction === 'index';
         <a href="<?= $link->url('home.index') ?>" class="brand-logo">CARENT</a>
 
         <div class="header-actions">
-            <a href="#" class="btn-outline-light">Prihlásenie / Registrácia</a>
+            <?php if ($user->isLoggedIn()) : ?>
+                <span class="user-badge">
+                    <?= e($user->getName()) ?>
+                    <?= $user->isAdmin() ? '(Admin)' : '' ?>
+                </span>
+                <a href="<?= $link->url('auth.logout') ?>" class="btn-outline-light">
+                    Odhlásiť sa
+                </a>
+            <?php else : ?>
+                <a href="<?= $link->url('auth.login') ?>" class="btn-outline-light">
+                    Prihlásenie
+                </a>
+                <a href="<?= $link->url('auth.register') ?>" class="btn-outline-light">
+                    Registrácia
+                </a>
+            <?php endif; ?>
         </div>
 
         <nav class="main-nav">
@@ -48,20 +63,33 @@ $isHomeIndex = $currentController === 'home' && $currentAction === 'index';
                         Prenájom (Katalóg áut)
                     </a>
                 </li>
-                <li>
-                    <a href="<?= $link->url('reservation.index') ?>"
-                       class="<?= $currentController === 'reservation' ? 'active' : '' ?>">
-                        Rezervácie
-                    </a>
-                </li>
+                <?php if ($user->isLoggedIn()) : ?>
+                    <li>
+                        <a href="<?= $link->url('reservation.index') ?>"
+                           class="<?= $currentController === 'reservation' ? 'active' : '' ?>">
+                            <?= $user->isAdmin() ? 'Všetky rezervácie' : 'Moje rezervácie' ?>
+                        </a>
+                    </li>
+                <?php endif; ?>
                 <li><a href="#">Zdieľanie</a></li>
                 <li><a href="#">O nás</a></li>
                 <li><a href="#">Kontakt</a></li>
                 <li class="nav-divider"></li>
-                <li>
-                    <a href="<?= $link->url('reservation.index') ?>">Moje rezervácie</a>
-                </li>
-                <li><a href="#">Pomoc</a></li>
+                <?php if ($user->isLoggedIn()) : ?>
+                    <li>
+                        <a href="<?= $link->url('reservation.create') ?>">Nová rezervácia</a>
+                    </li>
+                    <li>
+                        <a href="<?= $link->url('auth.logout') ?>">Odhlásiť sa</a>
+                    </li>
+                <?php else : ?>
+                    <li>
+                        <a href="<?= $link->url('auth.login') ?>">Prihlásenie</a>
+                    </li>
+                    <li>
+                        <a href="<?= $link->url('auth.register') ?>">Registrácia</a>
+                    </li>
+                <?php endif; ?>
             </ul>
         </nav>
     </div>

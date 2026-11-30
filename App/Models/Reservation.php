@@ -29,6 +29,7 @@ class Reservation extends Model
 
     protected ?int $id = null;
     protected int $car = 0;
+    protected ?int $user_id = null;
     protected string $customer = '';
     protected string $email = '';
     protected string $phone = '';
@@ -142,5 +143,23 @@ class Reservation extends Model
             return 0.0;
         }
         return $relatedCar->getPrice() * $this->days;
+    }
+
+    public function getUserId(): ?int
+    {
+        return $this->user_id;
+    }
+
+    public function setUserId(?int $userId): void
+    {
+        $this->user_id = $userId;
+    }
+
+    public function getUser(): ?User
+    {
+        if ($this->user_id === null) {
+            return null;
+        }
+        return User::getOne($this->user_id);
     }
 }

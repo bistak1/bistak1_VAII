@@ -1,6 +1,7 @@
 <?php
 
 /** @var \Framework\Support\LinkGenerator $link */
+/** @var \Framework\Auth\AppUser $user */
 /** @var \App\Models\Reservation $reservation */
 /** @var \App\Models\Car[] $cars */
 
@@ -13,7 +14,7 @@ $defaultDate = $reservation->getDate() !== ''
     <div class="container">
         <div class="section-heading">
             <h1><?= $isEdit ? 'Upraviť rezerváciu' : 'Nová rezervácia vozidla' ?></h1>
-            <p>Vyberte vozidlo z ponuky a vyplňte údaje o zákazníkovi</p>
+            <p>Vyberte vozidlo z ponuky a skontrolujte kontaktné údaje</p>
         </div>
 
         <form id="reservation-form"
@@ -76,20 +77,28 @@ $defaultDate = $reservation->getDate() !== ''
                     </div>
                 </div>
 
-                <div class="form-group">
-                    <label for="status">Stav rezervácie</label>
-                    <select id="status" name="status">
-                        <?php
-                        $statuses = ['Potvrdená', 'Čaká na schválenie', 'Ukončená', 'Zrušená'];
-                        foreach ($statuses as $statusOption) :
-                            ?>
-                            <option value="<?= $statusOption ?>"
-                                    <?= $reservation->getStatus() === $statusOption ? 'selected' : '' ?>>
-                                <?= $statusOption ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
+                <?php if ($user->isAdmin()) : ?>
+                    <div class="form-group">
+                        <label for="status">Stav rezervácie</label>
+                        <select id="status" name="status">
+                            <?php
+                            $statuses = ['Potvrdená', 'Čaká na schválenie', 'Ukončená', 'Zrušená'];
+                            foreach ($statuses as $statusOption) :
+                                ?>
+                                <option value="<?= $statusOption ?>"
+                                        <?= $reservation->getStatus() === $statusOption ? 'selected' : '' ?>>
+                                    <?= $statusOption ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                <?php elseif ($isEdit) : ?>
+                    <div class="form-group">
+                        <label for="status-readonly">Stav rezervácie</label>
+                        <input type="text" id="status-readonly"
+                               value="<?= e($reservation->getStatus()) ?>" disabled>
+                    </div>
+                <?php endif; ?>
             </div>
 
             <div id="reservation-summary" class="reservation-summary"></div>

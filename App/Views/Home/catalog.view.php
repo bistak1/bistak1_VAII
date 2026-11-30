@@ -1,6 +1,7 @@
 <?php
 
 /** @var \Framework\Support\LinkGenerator $link */
+/** @var \Framework\Auth\AppUser $user */
 /** @var \App\Models\Car[] $cars */
 ?>
 <section class="filter-section">
@@ -47,12 +48,16 @@
         </div>
 
         <div class="filter-actions">
-            <a href="<?= $link->url('home.create') ?>" class="btn-dark">
-                + Pridať nové vozidlo
-            </a>
-            <a href="<?= $link->url('reservation.index') ?>" class="btn-text">
-                Prejsť na rezervácie vozidiel &rarr;
-            </a>
+            <?php if ($user->isLoggedIn() && $user->isAdmin()) : ?>
+                <a href="<?= $link->url('home.create') ?>" class="btn-dark">
+                    + Pridať nové vozidlo
+                </a>
+            <?php endif; ?>
+            <?php if ($user->isLoggedIn()) : ?>
+                <a href="<?= $link->url('reservation.index') ?>" class="btn-text">
+                    Prejsť na rezervácie vozidiel &rarr;
+                </a>
+            <?php endif; ?>
         </div>
     </div>
 </section>
@@ -104,19 +109,29 @@
                             <li><span>🏁</span> <?= e($car->getFeature()) ?></li>
                         </ul>
                         <div class="card-actions">
-                            <a href="<?= $link->url('reservation.create', ['car' => $car->getId()]) ?>"
-                               class="btn-card btn-card-active">
-                                Rezervovať
-                            </a>
-                            <a href="<?= $link->url('home.edit', ['id' => $car->getId()]) ?>"
-                               class="btn-card">
-                                Upraviť
-                            </a>
-                            <a href="<?= $link->url('home.delete', ['id' => $car->getId()]) ?>"
-                               class="btn-card btn-danger-card"
-                               onclick="return confirm('Naozaj chcete vymazať toto vozidlo?');">
-                                Vymazať
-                            </a>
+                            <?php if ($user->isLoggedIn()) : ?>
+                                <a href="<?= $link->url('reservation.create', ['car' => $car->getId()]) ?>"
+                                   class="btn-card btn-card-active">
+                                    Rezervovať
+                                </a>
+                            <?php else : ?>
+                                <a href="<?= $link->url('auth.login') ?>"
+                                   class="btn-card btn-card-active">
+                                    Prihlásiť sa a rezervovať
+                                </a>
+                            <?php endif; ?>
+
+                            <?php if ($user->isLoggedIn() && $user->isAdmin()) : ?>
+                                <a href="<?= $link->url('home.edit', ['id' => $car->getId()]) ?>"
+                                   class="btn-card">
+                                    Upraviť
+                                </a>
+                                <a href="<?= $link->url('home.delete', ['id' => $car->getId()]) ?>"
+                                   class="btn-card btn-danger-card"
+                                   onclick="return confirm('Naozaj chcete vymazať toto vozidlo?');">
+                                    Vymazať
+                                </a>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </article>

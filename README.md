@@ -78,3 +78,14 @@ termíne, vytvorenie rezervácie a celkovú správu autopožičovne na jednom mi
       prostredníctvom asynchrónnych požiadaviek.
     * **Pokročilý M:N dátový model:** Implementácia väzby M:N pre správu doplnkovej výbavy vozidiel (zákazník si pri
       vytváraní rezervácie môže k autu zvoliť voliteľné príslušenstvo).
+
+## Testovacie používateľské účty (Autentifikácia a autorizácia)
+
+Aplikácia CARENT rozlišuje dve používateľské roly (`admin` a `user`). Heslá sú v databáze uložené ako Bcrypt hashe (`password_hash`).
+
+| Rola | E-mail (prihlasovacie meno) | Heslo | Oprávnenia |
+| :--- | :--- | :--- | :--- |
+| **Administrátor (`admin`)** | `admin@carent.sk` | `admin123` | Plná správa katalógu vozidiel (CRUD) a správa všetkých rezervácií vrátane zmeny ich stavu. |
+| **Zákazník (`user`)** | `user@carent.sk` | `user123` | Vytváranie rezervácií a správa výhradne vlastných rezervácií (bez prístupu k úprave vozidiel a cudzích rezervácií). |
+
+Nový zákaznícky účet je možné vytvoriť aj priamo cez registračný formulár v aplikácii (`?c=auth&a=register`).

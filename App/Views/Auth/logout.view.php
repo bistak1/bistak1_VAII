@@ -1,17 +1,21 @@
 <?php
 
 /** @var \Framework\Support\LinkGenerator $link */
-/** @var \Framework\Support\View $view */
-
-$view->setLayout('auth');
 ?>
+<section class="filter-section">
+    <div class="container">
+        <div class="section-heading">
+            <h1>Boli ste úspešne odhlásený</h1>
+            <p>Vaša relácia bola ukončená.</p>
+        </div>
 
-<div class="container-fluid">
-    <div class="row">
-        <div class="col-sm-9 col-md-7 col-lg-5">
-            You have logged out. <br>
-            Again <a href="<?= App\Configuration::LOGIN_URL ?>">log in</a> or return <a
-                    href="<?= $link->url("home.index") ?>">back</a> to the home page?
+        <div class="filter-actions">
+            <a href="<?= $link->url('auth.login') ?>" class="btn-dark">
+                Znova sa prihlásiť
+            </a>
+            <a href="<?= $link->url('home.catalog') ?>" class="btn-text">
+                Pokračovať do katalógu áut
+            </a>
         </div>
     </div>
-</div>
+</section>
