@@ -18,16 +18,15 @@ class AdminController extends BaseController
 {
     /**
      * Authorizes actions in this controller.
+     * Only logged-in administrators are allowed to access the admin panel.
      *
-     * This method checks if the user is logged in, allowing or denying access to specific actions based
-     * on the authentication state.
-     *
+     * @param Request $request The incoming request.
      * @param string $action The name of the action to authorize.
-     * @return bool Returns true if the user is logged in; false otherwise.
+     * @return bool Returns true if the user is logged in and has the admin role; false otherwise.
      */
     public function authorize(Request $request, string $action): bool
     {
-        return $this->user->isLoggedIn();
+        return $this->user->isLoggedIn() && $this->user->isAdmin();
     }
 
     /**
