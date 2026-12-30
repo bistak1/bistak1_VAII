@@ -4,6 +4,7 @@
 /** @var \Framework\Auth\AppUser $user */
 /** @var \App\Models\Reservation $reservation */
 /** @var \App\Models\Car[] $cars */
+/** @var string[] $errors */
 
 $isEdit = $reservation->getId() !== null;
 $defaultDate = $reservation->getDate() !== ''
@@ -16,6 +17,14 @@ $defaultDate = $reservation->getDate() !== ''
             <h1><?= $isEdit ? 'Upraviť rezerváciu' : 'Nová rezervácia vozidla' ?></h1>
             <p>Vyberte vozidlo z ponuky a skontrolujte kontaktné údaje</p>
         </div>
+
+        <?php if (!empty($errors)) : ?>
+            <ul class="auth-alert">
+                <?php foreach ($errors as $error) : ?>
+                    <li><?= e($error) ?></li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
 
         <form id="reservation-form"
               class="filter-form"
@@ -41,7 +50,7 @@ $defaultDate = $reservation->getDate() !== ''
 
                 <div class="form-group">
                     <label for="customer">Meno a priezvisko</label>
-                    <input type="text" id="customer" name="customer" required
+                    <input type="text" id="customer" name="customer" minlength="3" maxlength="100" required
                            value="<?= e($reservation->getCustomer()) ?>"
                            placeholder="napr. Martin Kováč">
                 </div>
@@ -63,6 +72,7 @@ $defaultDate = $reservation->getDate() !== ''
                 <div class="form-group">
                     <label for="date">Dátum vyzdvihnutia</label>
                     <input type="date" id="date" name="date" required
+                            <?= !$isEdit ? 'min="' . date('Y-m-d') . '"' : '' ?>
                            value="<?= e($defaultDate) ?>">
                 </div>
 

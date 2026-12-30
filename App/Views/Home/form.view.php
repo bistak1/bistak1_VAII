@@ -2,6 +2,8 @@
 
 /** @var \Framework\Support\LinkGenerator $link */
 /** @var \App\Models\Car $car */
+/** @var \App\Models\Category[] $categories */
+/** @var string[] $errors */
 
 $isEdit = $car->getId() !== null;
 ?>
@@ -12,39 +14,59 @@ $isEdit = $car->getId() !== null;
             <p>Vyplňte údaje o vozidle pre uloženie do databázy</p>
         </div>
 
+        <?php if (!empty($errors)) : ?>
+            <ul class="auth-alert">
+                <?php foreach ($errors as $error) : ?>
+                    <li><?= e($error) ?></li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+
         <form class="filter-form" action="<?= $link->url('home.save') ?>" method="post">
             <input type="hidden" name="id" value="<?= $car->getId() ?>">
 
             <div class="filter-grid">
                 <div class="form-group">
                     <label for="title">Názov vozidla</label>
-                    <input type="text" id="title" name="title" required
+                    <input type="text" id="title" name="title" minlength="2" maxlength="100" required
                            value="<?= e($car->getTitle()) ?>"
                            placeholder="napr. Audi RS6 Avant 2022">
                 </div>
 
                 <div class="form-group">
+                    <label for="category_id">Kategória vozidla</label>
+                    <select id="category_id" name="category_id" required>
+                        <?php foreach ($categories as $category) : ?>
+                            <option value="<?= $category->getId() ?>"
+                                    <?= $car->getCategoryId() === $category->getId() ? 'selected' : '' ?>>
+                                <?= e($category->getName()) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="form-group">
                     <label for="price">Cena za deň (€)</label>
-                    <input type="number" step="0.01" min="1" id="price" name="price" required
+                    <input type="number" step="0.01" min="1" max="10000" id="price" name="price" required
                            value="<?= $car->getPrice() > 0 ? $car->getPrice() : '' ?>"
                            placeholder="napr. 145.00">
                 </div>
 
                 <div class="form-group">
                     <label for="mileage">Nájazd (km)</label>
-                    <input type="number" min="0" id="mileage" name="mileage" required
+                    <input type="number" min="0" max="1000000" id="mileage" name="mileage" required
                            value="<?= $car->getMileage() ?>">
                 </div>
 
                 <div class="form-group">
                     <label for="transmission">Prevodovka</label>
-                    <select id="transmission" name="transmission">
+                    <select id="transmission" name="transmission" required>
                         <option value="Automat"
-                            <?= $car->getTransmission() === 'Automat' ? 'selected' : '' ?>>
+                                <?= $car->getTransmission() === 'Automat' ? 'selected' : '' ?>>
                             Automatická
                         </option>
                         <option value="Manuál"
-                            <?= $car->getTransmission() === 'Manuál' ? 'selected' : '' ?>>
+                                <?= $car->getTransmission() === 'Manuál' ? 'selected' : '' ?>>
                             Manuálna
                         </option>
                     </select>
@@ -58,14 +80,14 @@ $isEdit = $car->getId() !== null;
 
                 <div class="form-group">
                     <label for="feature">Špecifikácia / Výbava</label>
-                    <input type="text" id="feature" name="feature" required
+                    <input type="text" id="feature" name="feature" minlength="2" maxlength="100" required
                            value="<?= e($car->getFeature()) ?>"
                            placeholder="napr. Quattro 4x4">
                 </div>
 
                 <div class="form-group form-group-full">
                     <label for="image">URL adresa obrázka</label>
-                    <input type="url" id="image" name="image" required
+                    <input type="url" id="image" name="image" maxlength="500" required
                            value="<?= e($car->getImage()) ?>"
                            placeholder="https://images.unsplash.com/...">
                 </div>

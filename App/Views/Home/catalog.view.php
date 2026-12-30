@@ -3,6 +3,7 @@
 /** @var \Framework\Support\LinkGenerator $link */
 /** @var \Framework\Auth\AppUser $user */
 /** @var \App\Models\Car[] $cars */
+/** @var \App\Models\Category[] $categories */
 ?>
 <section class="filter-section">
     <div class="container">
@@ -15,6 +16,18 @@
             <div class="form-group">
                 <label for="filter-search">Hľadať model alebo výbavu</label>
                 <input type="text" id="filter-search" placeholder="napr. BMW, Audi, Quattro...">
+            </div>
+
+            <div class="form-group">
+                <label for="filter-category">Kategória</label>
+                <select id="filter-category">
+                    <option value="">Všetky kategórie</option>
+                    <?php foreach ($categories as $category) : ?>
+                        <option value="<?= e($category->getName()) ?>">
+                            <?= e($category->getName()) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
             </div>
 
             <div class="form-group">
@@ -82,8 +95,13 @@
 
         <div class="car-grid" id="catalog-car-grid">
             <?php foreach ($cars as $car) : ?>
+                <?php
+                $category = $car->getCategory();
+                $categoryName = $category !== null ? $category->getName() : 'Osobné auto';
+                ?>
                 <article class="car-card"
                          data-title="<?= e($car->getTitle()) ?>"
+                         data-category="<?= e($categoryName) ?>"
                          data-price="<?= $car->getPrice() ?>"
                          data-mileage="<?= $car->getMileage() ?>"
                          data-transmission="<?= e($car->getTransmission()) ?>"
@@ -96,6 +114,7 @@
                     </div>
                     <div class="car-body">
                         <h2 class="car-title"><?= e($car->getTitle()) ?></h2>
+                        <p class="car-category"><?= e($categoryName) ?></p>
                         <p class="car-price">
                             <?= number_format($car->getPrice(), 2, ',', ' ') ?> €<span>/ deň</span>
                         </p>

@@ -71,6 +71,14 @@ $isHomeIndex = $currentController === 'home' && $currentAction === 'index';
                         </a>
                     </li>
                 <?php endif; ?>
+                <?php if ($user->isLoggedIn() && $user->isAdmin()) : ?>
+                    <li>
+                        <a href="<?= $link->url('category.index') ?>"
+                           class="<?= $currentController === 'category' ? 'active' : '' ?>">
+                            Správa kategórií
+                        </a>
+                    </li>
+                <?php endif; ?>
                 <li><a href="#">Zdieľanie</a></li>
                 <li><a href="#">O nás</a></li>
                 <li><a href="#">Kontakt</a></li>

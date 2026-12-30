@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Framework\Core\Model;
+use Exception;
 
 /**
  * Class Car
@@ -24,6 +25,7 @@ class Car extends Model
         'seats',
         'feature',
         'image',
+        'category_id'
     ];
 
     protected ?int $id = null;
@@ -34,6 +36,7 @@ class Car extends Model
     protected int $seats = 5;
     protected string $feature = '';
     protected string $image = '';
+    protected ?int $category_id = null;
 
     public function getId(): ?int
     {
@@ -53,6 +56,33 @@ class Car extends Model
     public function setTitle(string $title): void
     {
         $this->title = $title;
+    }
+
+    public function getCategoryId(): ?int
+    {
+        return $this->category_id;
+    }
+
+    public function setCategoryId(?int $categoryId): void
+    {
+        $this->category_id = $categoryId;
+    }
+
+    /**
+     * Retrieves the related Category entity via Vaííčko ORM relationship.
+     *
+     * @return Category|null
+     * @throws Exception
+     */
+    public function getCategory(): ?Category
+    {
+        if ($this->category_id === null) {
+            return null;
+        }
+
+        /** @var Category|null $category */
+        $category = $this->getOneRelated(Category::class, 'category_id');
+        return $category;
     }
 
     public function getPrice(): float

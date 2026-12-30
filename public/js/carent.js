@@ -67,6 +67,7 @@ class CatalogFilterManager {
         this.resetButton = document.getElementById('filter-reset');
         this.resultsCount = document.getElementById('catalog-results-count');
         this.emptyState = this.createEmptyStateElement();
+        this.categorySelect = document.getElementById('filter-category');
 
         this.grid.insertAdjacentElement('afterend', this.emptyState);
         this.populateTransmissionOptions();
@@ -143,6 +144,7 @@ class CatalogFilterManager {
             this.transmissionSelect,
             this.minSeatsSelect,
             this.sortSelect,
+            this.categorySelect
         ];
         selects.forEach((select) => {
             if (select) {
@@ -167,6 +169,7 @@ class CatalogFilterManager {
             maxPrice: parseFloat(this.maxPriceInput?.value || ''),
             minSeats: parseInt(this.minSeatsSelect?.value || '0', 10),
             sortBy: this.sortSelect?.value || 'default',
+            category: this.categorySelect?.value || ''
         };
     }
 
@@ -181,6 +184,7 @@ class CatalogFilterManager {
         const title = (card.dataset.title || '').toLowerCase();
         const feature = (card.dataset.feature || '').toLowerCase();
         const transmission = card.dataset.transmission || '';
+        const category = card.dataset.category || '';
         const price = parseFloat(card.dataset.price || '0');
         const seats = parseInt(card.dataset.seats || '0', 10);
 
@@ -190,9 +194,13 @@ class CatalogFilterManager {
         if (criteria.transmission !== '' && transmission !== criteria.transmission) {
             return false;
         }
+        if (criteria.category !== '' && category !== criteria.category) {
+            return false;
+        }
         if (!Number.isNaN(criteria.maxPrice) && price > criteria.maxPrice) {
             return false;
         }
+
         return !(criteria.minSeats > 0 && seats < criteria.minSeats);
     }
 
@@ -272,6 +280,9 @@ class CatalogFilterManager {
         if (this.transmissionSelect) {
             this.transmissionSelect.value = '';
         }
+        if (this.categorySelect) {
+            this.categorySelect.value = '';
+        }
         if (this.maxPriceInput) {
             this.maxPriceInput.value = '';
         }
@@ -281,6 +292,7 @@ class CatalogFilterManager {
         if (this.sortSelect) {
             this.sortSelect.value = 'default';
         }
+
         this.applyFiltersAndSort();
     }
 }
@@ -474,9 +486,17 @@ class ReservationCalculator {
             }
         } else if (field === this.dateInput && value !== '') {
             const todayIso = new Date().toISOString().split('T')[0];
+            const idValue = (this.form.querySelector('input[name="id"]')?.value || '').trim();
+            const isEdit = idValue !== '';
+
             if (value < todayIso) {
-                errorMessage = 'Upozornenie: zvolený dátum vyzdvihnutia je v minulosti.';
-                isWarning = true;
+                if (isEdit) {
+                    errorMessage = 'Upozornenie: zvolený dátum vyzdvihnutia je v minulosti.';
+                    isWarning = true;
+                } else {
+                    errorMessage = 'Novú rezerváciu nie je možné vytvoriť s dátumom v minulosti.';
+                    isWarning = false;
+                }
             }
         }
 
