@@ -44,14 +44,20 @@ class HomeController extends BaseController
     }
 
     /**
-     * Displays the default home page.
+     * Displays the default home page with featured cars and catalog statistics.
      *
      * @param Request $request The incoming request.
      * @return Response The response object containing the rendered HTML.
+     * @throws Exception If loading data from the database fails.
      */
     public function index(Request $request): Response
     {
-        return $this->html();
+        $allCars = Car::getAll(orderBy: 'id DESC');
+        $featuredCars = array_slice($allCars, 0, 3);
+        $carsCount = count($allCars);
+        $categoriesCount = count(Category::getAll());
+
+        return $this->html(compact('featuredCars', 'carsCount', 'categoriesCount'));
     }
 
     /**

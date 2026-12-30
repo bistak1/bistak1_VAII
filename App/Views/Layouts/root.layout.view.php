@@ -79,9 +79,12 @@ $isHomeIndex = $currentController === 'home' && $currentAction === 'index';
                         </a>
                     </li>
                 <?php endif; ?>
-                <li><a href="#">Zdieľanie</a></li>
-                <li><a href="#">O nás</a></li>
-                <li><a href="#">Kontakt</a></li>
+                <li>
+                    <a href="<?= $link->url('home.index') ?>#o-nas">O nás</a>
+                </li>
+                <li>
+                    <a href="<?= $link->url('home.index') ?>#kontakt">Kontakt</a>
+                </li>
                 <li class="nav-divider"></li>
                 <?php if ($user->isLoggedIn()) : ?>
                     <li>
@@ -113,17 +116,14 @@ $isHomeIndex = $currentController === 'home' && $currentAction === 'index';
 
         <ul class="footer-links">
             <li><a href="<?= $link->url('home.catalog') ?>">Prenájom</a></li>
-            <li><a href="<?= $link->url('reservation.index') ?>">Rezervácie</a></li>
-            <li><a href="#">O nás</a></li>
-            <li><a href="#">Kontakt</a></li>
+            <?php if ($user->isLoggedIn()) : ?>
+                <li><a href="<?= $link->url('reservation.index') ?>">Rezervácie</a></li>
+            <?php endif; ?>
+            <li><a href="<?= $link->url('home.index') ?>#o-nas">O nás</a></li>
+            <li><a href="<?= $link->url('home.index') ?>#kontakt">Kontakt</a></li>
         </ul>
 
-        <div class="footer-socials">
-            <a href="#" aria-label="Instagram">IG</a>
-            <a href="#" aria-label="Facebook">FB</a>
-            <a href="#" aria-label="Twitter">TW</a>
-            <a href="#" aria-label="YouTube">YT</a>
-        </div>
+        <p class="footer-copy">&copy; <?= date('Y') ?> CARENT</p>
     </div>
 </footer>
 

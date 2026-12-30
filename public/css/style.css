@@ -218,32 +218,49 @@ img {
 }
 
 /* ==========================================================================
-   3. PLACEHOLDER PRE ZÁKLADNÝ LAYOUT (layout.html)
+   3. DOMOVSKÁ STRÁNKA (HERO, VÝBER VOZIDIEL, O NÁS A KONTAKT)
    ========================================================================== */
-.placeholder-box {
-    margin: 80px auto;
-    padding: 60px 30px;
-    max-width: 760px;
-    text-align: center;
-    border: 2px dashed #3a3a3a;
-    border-radius: var(--radius-md);
-    background-color: #161616;
+.home-hero {
+    background-color: var(--bg-dark);
     color: var(--text-light);
+    padding: 72px 0 64px;
+    text-align: center;
 }
 
-.placeholder-box h1 {
-    font-size: 1.8rem;
-    margin-bottom: 16px;
-}
-
-.placeholder-box p {
+.hero-eyebrow {
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
     color: #aaaaaa;
-    margin-bottom: 20px;
+    margin-bottom: 12px;
+}
+
+.home-hero h1 {
+    font-size: 2.6rem;
+    line-height: 1.2;
+    max-width: 720px;
+    margin: 0 auto 16px;
+}
+
+.hero-lead {
+    color: #b8b8b8;
+    max-width: 600px;
+    margin: 0 auto 28px;
+    font-size: 1.05rem;
+}
+
+.hero-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 44px;
 }
 
 .btn-primary {
     display: inline-block;
-    margin-top: 10px;
     padding: 12px 26px;
     background-color: var(--bg-white);
     color: var(--text-dark);
@@ -253,6 +270,96 @@ img {
 
 .btn-primary:hover {
     opacity: 0.85;
+}
+
+.hero-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    max-width: 680px;
+    margin: 0 auto;
+    padding-top: 28px;
+    border-top: 1px solid #262626;
+}
+
+.hero-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.hero-stat strong {
+    font-size: 1.7rem;
+    color: var(--text-light);
+}
+
+.hero-stat span {
+    font-size: 0.85rem;
+    color: #aaaaaa;
+}
+
+.home-featured {
+    background-color: var(--bg-light);
+    color: var(--text-dark);
+    padding: 56px 0;
+}
+
+.home-section-title {
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+.home-section-subtitle {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+}
+
+.home-info {
+    background-color: var(--bg-white);
+    color: var(--text-dark);
+    padding: 56px 0;
+    border-top: 1px solid var(--border-color);
+}
+
+.home-info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+}
+
+.info-card {
+    background-color: var(--bg-light);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 28px;
+}
+
+.info-card h2 {
+    font-size: 1.3rem;
+    margin-bottom: 12px;
+}
+
+.info-card p {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+}
+
+.contact-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+}
+
+.contact-list strong {
+    color: var(--text-dark);
+}
+
+.footer-copy {
+    font-size: 0.85rem;
+    color: #999999;
 }
 
 /* ==========================================================================
@@ -897,5 +1004,18 @@ button.btn-card {
         flex-wrap: wrap;
         justify-content: center;
         gap: 16px;
+    }
+
+    .home-hero {
+        padding: 48px 0 40px;
+    }
+
+    .home-hero h1 {
+        font-size: 1.85rem;
+    }
+
+    .hero-stats,
+    .home-info-grid {
+        grid-template-columns: 1fr;
     }
 }
