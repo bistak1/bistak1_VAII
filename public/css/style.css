@@ -767,6 +767,26 @@ button.btn-card {
     font-weight: 600;
 }
 
+.current-image-preview {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.current-image-preview span {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.current-image-preview img {
+    width: 180px;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+}
+
 /* ==========================================================================
    8. RESPONZIVITA
    ========================================================================== */

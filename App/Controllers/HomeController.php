@@ -11,17 +11,24 @@ use Framework\Http\Responses\Response;
 
 /**
  * Class HomeController
- * Handles actions related to the home page and vehicle catalog CRUD operations.
+ * Handles actions related to the home page, vehicle catalog CRUD, AJAX filtering, and image uploads.
  *
  * @package App\Controllers
  */
 class HomeController extends BaseController
 {
     private const ALLOWED_TRANSMISSIONS = ['Automat', 'Manuál'];
+    private const UPLOAD_RELATIVE_DIR = 'uploads/cars';
+    private const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+    private const ALLOWED_IMAGE_MIMES = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+    ];
 
     /**
      * Authorizes controller actions.
-     * Public pages (index, catalog) are open to everyone; CRUD actions require admin role.
+     * Public pages (index, catalog, filter) are open to everyone; CRUD actions require admin role.
      *
      * @param Request $request The incoming request.
      * @param string $action The action name to authorize.
@@ -190,7 +197,7 @@ class HomeController extends BaseController
     }
 
     /**
-     * Validates and saves a new or edited car to the database.
+     * Validates and saves a new or edited car, including image upload and cleanup.
      *
      * @param Request $request The incoming request.
      * @return Response Redirects to the catalog page or re-renders form with errors.
@@ -203,7 +210,8 @@ class HomeController extends BaseController
         }
 
         $id = (int)$request->value('id');
-        if ($id > 0) {
+        $isEdit = $id > 0;
+        if ($isEdit) {
             $car = Car::getOne($id);
             if ($car === null) {
                 return $this->redirect($this->url('home.catalog'));
@@ -212,19 +220,36 @@ class HomeController extends BaseController
             $car = new Car();
         }
 
-        $errors = $this->validateAndFillCar($car, $request);
+        $oldImage = $car->getImage();
+        $uploadedFile = $this->getUploadedImageFile();
+        $errors = $this->validateAndFillCar($car, $request, $isEdit, $uploadedFile);
 
         if (!empty($errors)) {
             $categories = Category::getAll(orderBy: 'name ASC');
             return $this->html(compact('car', 'categories', 'errors'), 'form');
         }
 
+        if ($uploadedFile !== null) {
+            $storedPath = $this->storeUploadedImage($uploadedFile);
+            if ($storedPath === null) {
+                $errors[] = 'Nepodarilo sa uložiť nahratý obrázok na server.';
+                $categories = Category::getAll(orderBy: 'name ASC');
+                return $this->html(compact('car', 'categories', 'errors'), 'form');
+            }
+            $car->setImage($storedPath);
+        }
+
         $car->save();
+
+        if ($oldImage !== '' && $oldImage !== $car->getImage()) {
+            $this->deleteLocalImage($oldImage);
+        }
+
         return $this->redirect($this->url('home.catalog'));
     }
 
     /**
-     * Deletes a selected car from the database (Delete).
+     * Deletes a selected car and its locally uploaded image file (Delete).
      *
      * @param Request $request The incoming request.
      * @return Response Redirects to the catalog page.
@@ -236,7 +261,9 @@ class HomeController extends BaseController
         $car = Car::getOne($id);
 
         if ($car !== null) {
+            $imagePath = $car->getImage();
             $car->delete();
+            $this->deleteLocalImage($imagePath);
         }
 
         return $this->redirect($this->url('home.catalog'));
@@ -247,11 +274,17 @@ class HomeController extends BaseController
      *
      * @param Car $car Target Car entity.
      * @param Request $request Incoming POST request.
+     * @param bool $isEdit True when editing an existing vehicle.
+     * @param array<string, mixed>|null $uploadedFile Uploaded file metadata from $_FILES.
      * @return string[] List of validation error messages.
      * @throws Exception If database lookup fails.
      */
-    private function validateAndFillCar(Car $car, Request $request): array
-    {
+    private function validateAndFillCar(
+        Car $car,
+        Request $request,
+        bool $isEdit,
+        ?array $uploadedFile
+    ): array {
         $errors = [];
 
         $title = trim((string)$request->value('title'));
@@ -261,7 +294,7 @@ class HomeController extends BaseController
         $transmission = trim((string)$request->value('transmission'));
         $seatsRaw = trim((string)$request->value('seats'));
         $feature = trim((string)$request->value('feature'));
-        $image = trim((string)$request->value('image'));
+        $imageUrl = trim((string)$request->value('image'));
 
         if (mb_strlen($title) < 2 || mb_strlen($title) > 100) {
             $errors[] = 'Názov vozidla musí mať 2 až 100 znakov.';
@@ -306,16 +339,147 @@ class HomeController extends BaseController
         }
         $car->setFeature($feature);
 
-        $scheme = strtolower((string)parse_url($image, PHP_URL_SCHEME));
-        if (
-            mb_strlen($image) > 500
-            || filter_var($image, FILTER_VALIDATE_URL) === false
-            || !in_array($scheme, ['http', 'https'], true)
-        ) {
-            $errors[] = 'Zadajte platnú URL adresu obrázka (http:// alebo https://).';
+        if ($uploadedFile !== null) {
+            $uploadError = $this->validateUploadedImage($uploadedFile);
+            if ($uploadError !== null) {
+                $errors[] = $uploadError;
+            }
+        } elseif ($imageUrl !== '') {
+            $scheme = strtolower((string)parse_url($imageUrl, PHP_URL_SCHEME));
+            if (
+                mb_strlen($imageUrl) > 500
+                || filter_var($imageUrl, FILTER_VALIDATE_URL) === false
+                || !in_array($scheme, ['http', 'https'], true)
+            ) {
+                $errors[] = 'Zadajte platnú URL adresu obrázka (http:// alebo https://).';
+            }
+            $car->setImage($imageUrl);
+        } elseif (!$isEdit || $car->getImage() === '') {
+            $errors[] = 'Nahrajte obrázok vozidla alebo zadajte platnú URL adresu obrázka.';
         }
-        $car->setImage($image);
 
         return $errors;
+    }
+
+    /**
+     * Returns uploaded file array if a file was submitted, or null when left empty.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function getUploadedImageFile(): ?array
+    {
+        if (!isset($_FILES['image_file']) || !is_array($_FILES['image_file'])) {
+            return null;
+        }
+
+        $errorCode = (int)($_FILES['image_file']['error'] ?? UPLOAD_ERR_NO_FILE);
+        if ($errorCode === UPLOAD_ERR_NO_FILE) {
+            return null;
+        }
+
+        return $_FILES['image_file'];
+    }
+
+    /**
+     * Validates an uploaded image file (upload status, size, and real MIME type).
+     *
+     * @param array<string, mixed> $file File entry from $_FILES.
+     * @return string|null Error message or null if valid.
+     */
+    private function validateUploadedImage(array $file): ?string
+    {
+        $errorCode = (int)($file['error'] ?? UPLOAD_ERR_NO_FILE);
+        if ($errorCode === UPLOAD_ERR_INI_SIZE || $errorCode === UPLOAD_ERR_FORM_SIZE) {
+            return 'Obrázok je príliš veľký (maximálna povolená veľkosť je 5 MB).';
+        }
+        if ($errorCode !== UPLOAD_ERR_OK) {
+            return 'Nahrávanie obrázka zlyhalo. Skúste to znova.';
+        }
+
+        $size = (int)($file['size'] ?? 0);
+        if ($size <= 0 || $size > self::MAX_IMAGE_SIZE) {
+            return 'Obrázok musí mať veľkosť najviac 5 MB.';
+        }
+
+        $tmpName = (string)($file['tmp_name'] ?? '');
+        if ($tmpName === '' || !is_uploaded_file($tmpName)) {
+            return 'Neplatný nahratý súbor.';
+        }
+
+        $imageInfo = @getimagesize($tmpName);
+        $mime = is_array($imageInfo) ? (string)($imageInfo['mime'] ?? '') : '';
+        if (!isset(self::ALLOWED_IMAGE_MIMES[$mime])) {
+            return 'Povolené sú iba obrázky vo formáte JPG, PNG alebo WebP.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Moves a validated uploaded image to public/uploads/cars with a random filename.
+     *
+     * @param array<string, mixed> $file Validated file entry from $_FILES.
+     * @return string|null Relative public path (uploads/cars/...) or null on failure.
+     * @throws Exception If random_bytes fails.
+     */
+    private function storeUploadedImage(array $file): ?string
+    {
+        $tmpName = (string)($file['tmp_name'] ?? '');
+        $imageInfo = @getimagesize($tmpName);
+        $mime = is_array($imageInfo) ? (string)($imageInfo['mime'] ?? '') : '';
+
+        if (!isset(self::ALLOWED_IMAGE_MIMES[$mime])) {
+            return null;
+        }
+
+        $uploadDir = $this->getUploadAbsoluteDir();
+        if (!is_dir($uploadDir) && !mkdir($uploadDir, 0775, true) && !is_dir($uploadDir)) {
+            return null;
+        }
+
+        $extension = self::ALLOWED_IMAGE_MIMES[$mime];
+        $filename = 'car_' . bin2hex(random_bytes(12)) . '.' . $extension;
+        $destination = $uploadDir . '/' . $filename;
+
+        if (!move_uploaded_file($tmpName, $destination)) {
+            return null;
+        }
+
+        return self::UPLOAD_RELATIVE_DIR . '/' . $filename;
+    }
+
+    /**
+     * Safely deletes a previously uploaded local car image from public/uploads/cars.
+     *
+     * @param string $relativePath Stored image path from Car::getImage().
+     */
+    private function deleteLocalImage(string $relativePath): void
+    {
+        $prefix = self::UPLOAD_RELATIVE_DIR . '/';
+        if (!str_starts_with($relativePath, $prefix) || str_contains($relativePath, '..')) {
+            return;
+        }
+
+        $uploadDirReal = realpath($this->getUploadAbsoluteDir());
+        $fileReal = realpath(dirname(__DIR__, 2) . '/public/' . $relativePath);
+
+        if (
+            $uploadDirReal !== false
+            && $fileReal !== false
+            && str_starts_with($fileReal, $uploadDirReal . DIRECTORY_SEPARATOR)
+            && is_file($fileReal)
+        ) {
+            @unlink($fileReal);
+        }
+    }
+
+    /**
+     * Returns the absolute filesystem path to the vehicle uploads directory.
+     *
+     * @return string
+     */
+    private function getUploadAbsoluteDir(): string
+    {
+        return dirname(__DIR__, 2) . '/public/' . self::UPLOAD_RELATIVE_DIR;
     }
 }

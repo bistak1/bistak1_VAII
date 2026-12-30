@@ -6,6 +6,8 @@
 /** @var string[] $errors */
 
 $isEdit = $car->getId() !== null;
+$currentImage = $car->getImage();
+$isExternalUrl = preg_match('/^https?:\/\//i', $currentImage) === 1;
 ?>
 <section class="filter-section">
     <div class="container">
@@ -22,7 +24,10 @@ $isEdit = $car->getId() !== null;
             </ul>
         <?php endif; ?>
 
-        <form class="filter-form" action="<?= $link->url('home.save') ?>" method="post">
+        <form class="filter-form"
+              action="<?= $link->url('home.save') ?>"
+              method="post"
+              enctype="multipart/form-data">
             <input type="hidden" name="id" value="<?= $car->getId() ?>">
 
             <div class="filter-grid">
@@ -86,10 +91,22 @@ $isEdit = $car->getId() !== null;
                 </div>
 
                 <div class="form-group form-group-full">
-                    <label for="image">URL adresa obrázka</label>
-                    <input type="url" id="image" name="image" maxlength="500" required
-                           value="<?= e($car->getImage()) ?>"
+                    <label for="image_file">Nahrať obrázok vozidla (JPG, PNG, WebP – max. 5 MB)</label>
+                    <input type="file" id="image_file" name="image_file"
+                           accept="image/jpeg,image/png,image/webp">
+                </div>
+
+                <div class="form-group form-group-full">
+                    <label for="image">Alebo URL adresa obrázka (voliteľné, ak nahrávate súbor)</label>
+                    <input type="url" id="image" name="image" maxlength="500"
+                           value="<?= $isExternalUrl ? e($currentImage) : '' ?>"
                            placeholder="https://images.unsplash.com/...">
+                    <?php if ($isEdit && $currentImage !== '') : ?>
+                        <div class="current-image-preview">
+                            <span>Aktuálny obrázok (nechajte obe polia prázdne pre zachovanie):</span>
+                            <img src="<?= e($currentImage) ?>" alt="<?= e($car->getTitle()) ?>">
+                        </div>
+                    <?php endif; ?>
                 </div>
             </div>
 
