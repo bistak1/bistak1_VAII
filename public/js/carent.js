@@ -53,13 +53,15 @@ function addDaysToIsoDate(isoDate, days) {
 }
 
 /**
- * Spravuje dynamické filtrovanie, triedenie a počítadlo vozidiel v katalógu.
+ * Spravuje asynchrónne (AJAX) filtrovanie, triedenie a vykresľovanie vozidiel v katalógu.
  */
 class CatalogFilterManager {
     constructor(gridElement) {
         this.grid = gridElement;
-        this.cards = Array.from(this.grid.querySelectorAll('.car-card'));
+        this.filterUrl = this.grid.dataset.filterUrl || '';
+        this.initialCards = Array.from(this.grid.querySelectorAll('.car-card'));
         this.searchInput = document.getElementById('filter-search');
+        this.categorySelect = document.getElementById('filter-category');
         this.transmissionSelect = document.getElementById('filter-transmission');
         this.maxPriceInput = document.getElementById('filter-max-price');
         this.minSeatsSelect = document.getElementById('filter-min-seats');
@@ -67,12 +69,12 @@ class CatalogFilterManager {
         this.resetButton = document.getElementById('filter-reset');
         this.resultsCount = document.getElementById('catalog-results-count');
         this.emptyState = this.createEmptyStateElement();
-        this.categorySelect = document.getElementById('filter-category');
+        this.debounceTimer = null;
+        this.requestCounter = 0;
 
         this.grid.insertAdjacentElement('afterend', this.emptyState);
         this.populateTransmissionOptions();
         this.bindEvents();
-        this.applyFiltersAndSort();
     }
 
     /**
@@ -89,7 +91,7 @@ class CatalogFilterManager {
         title.textContent = 'Žiadne vozidlo nezodpovedá zadaným filtrom';
 
         const text = document.createElement('p');
-        text.textContent = 'Skúste upraviť cenový strop, typ prevodovky alebo resetovať filtre.';
+        text.textContent = 'Skúste upraviť cenový strop, kategóriu alebo resetovať filtre.';
 
         const resetBtn = document.createElement('button');
         resetBtn.type = 'button';
@@ -102,14 +104,14 @@ class CatalogFilterManager {
     }
 
     /**
-     * Dynamicky naplní select prevodoviek unikátnymi hodnotami z načítaných kariet.
+     * Naplní select prevodoviek unikátnymi hodnotami z počiatočných kariet.
      */
     populateTransmissionOptions() {
         if (!this.transmissionSelect) {
             return;
         }
         const transmissions = new Set();
-        this.cards.forEach((card) => {
+        this.initialCards.forEach((card) => {
             const value = (card.dataset.transmission || '').trim();
             if (value !== '') {
                 transmissions.add(value);
@@ -127,28 +129,25 @@ class CatalogFilterManager {
     }
 
     /**
-     * Pripojí poslucháčov používateľských udalostí na všetky ovládacie prvky.
+     * Pripojí poslucháčov udalostí (písanie s debounce 250 ms, výber okamžite).
      */
     bindEvents() {
-        const inputs = [
-            this.searchInput,
-            this.maxPriceInput,
-        ];
+        const inputs = [this.searchInput, this.maxPriceInput];
         inputs.forEach((input) => {
             if (input) {
-                input.addEventListener('input', () => this.applyFiltersAndSort());
+                input.addEventListener('input', () => this.scheduleFetch());
             }
         });
 
         const selects = [
+            this.categorySelect,
             this.transmissionSelect,
             this.minSeatsSelect,
             this.sortSelect,
-            this.categorySelect
         ];
         selects.forEach((select) => {
             if (select) {
-                select.addEventListener('change', () => this.applyFiltersAndSort());
+                select.addEventListener('change', () => this.fetchFilteredCars());
             }
         });
 
@@ -158,99 +157,193 @@ class CatalogFilterManager {
     }
 
     /**
-     * Získa aktuálne nastavené kritériá z formulára.
-     *
-     * @returns {Object}
+     * Odloží odoslanie AJAX požiadavky o 250 ms pri rýchlom písaní do textového poľa.
      */
-    getCriteria() {
-        return {
-            query: (this.searchInput?.value || '').trim().toLowerCase(),
-            transmission: this.transmissionSelect?.value || '',
-            maxPrice: parseFloat(this.maxPriceInput?.value || ''),
-            minSeats: parseInt(this.minSeatsSelect?.value || '0', 10),
-            sortBy: this.sortSelect?.value || 'default',
-            category: this.categorySelect?.value || ''
-        };
+    scheduleFetch() {
+        window.clearTimeout(this.debounceTimer);
+        this.debounceTimer = window.setTimeout(() => {
+            this.fetchFilteredCars();
+        }, 250);
     }
 
     /**
-     * Vyhodnotí, či karta vozidla spĺňa zadané kritériá.
-     *
-     * @param {HTMLElement} card
-     * @param {Object} criteria
-     * @returns {boolean}
+     * Poskladá cieľovú URL s GET parametrami filtrov a odošle AJAX požiadavku na server.
      */
-    matchesFilters(card, criteria) {
-        const title = (card.dataset.title || '').toLowerCase();
-        const feature = (card.dataset.feature || '').toLowerCase();
-        const transmission = card.dataset.transmission || '';
-        const category = card.dataset.category || '';
-        const price = parseFloat(card.dataset.price || '0');
-        const seats = parseInt(card.dataset.seats || '0', 10);
-
-        if (criteria.query !== '' && !title.includes(criteria.query) && !feature.includes(criteria.query)) {
-            return false;
-        }
-        if (criteria.transmission !== '' && transmission !== criteria.transmission) {
-            return false;
-        }
-        if (criteria.category !== '' && category !== criteria.category) {
-            return false;
-        }
-        if (!Number.isNaN(criteria.maxPrice) && price > criteria.maxPrice) {
-            return false;
+    async fetchFilteredCars() {
+        if (!this.filterUrl) {
+            return;
         }
 
-        return !(criteria.minSeats > 0 && seats < criteria.minSeats);
-    }
+        const currentRequest = ++this.requestCounter;
+        const url = new URL(this.filterUrl, window.location.origin);
 
-    /**
-     * Zoradí pole kariet podľa zvoleného pravidla.
-     *
-     * @param {HTMLElement[]} cards
-     * @param {string} sortBy
-     * @returns {HTMLElement[]}
-     */
-    sortCards(cards, sortBy) {
-        const sorted = [...cards];
-        switch (sortBy) {
-            case 'price-asc':
-                sorted.sort((a, b) => parseFloat(a.dataset.price) - parseFloat(b.dataset.price));
-                break;
-            case 'price-desc':
-                sorted.sort((a, b) => parseFloat(b.dataset.price) - parseFloat(a.dataset.price));
-                break;
-            case 'mileage-asc':
-                sorted.sort((a, b) => parseInt(a.dataset.mileage, 10) - parseInt(b.dataset.mileage, 10));
-                break;
-            case 'title-asc':
-                sorted.sort((a, b) => a.dataset.title.localeCompare(b.dataset.title, 'sk'));
-                break;
-            default:
-                break;
+        const query = (this.searchInput?.value || '').trim();
+        const category = this.categorySelect?.value || '';
+        const transmission = this.transmissionSelect?.value || '';
+        const maxPrice = (this.maxPriceInput?.value || '').trim();
+        const minSeats = this.minSeatsSelect?.value || '0';
+        const sort = this.sortSelect?.value || 'default';
+
+        if (query !== '') {
+            url.searchParams.set('query', query);
         }
-        return sorted;
-    }
+        if (category !== '') {
+            url.searchParams.set('category', category);
+        }
+        if (transmission !== '') {
+            url.searchParams.set('transmission', transmission);
+        }
+        if (maxPrice !== '') {
+            url.searchParams.set('maxPrice', maxPrice);
+        }
+        if (parseInt(minSeats, 10) > 0) {
+            url.searchParams.set('minSeats', minSeats);
+        }
+        if (sort !== 'default') {
+            url.searchParams.set('sort', sort);
+        }
 
-    /**
-     * Aplikuje filtre, zoradí karty a aktualizuje DOM mriežky aj počítadlo.
-     */
-    applyFiltersAndSort() {
-        const criteria = this.getCriteria();
-        const orderedCards = this.sortCards(this.cards, criteria.sortBy);
-        let visibleCount = 0;
+        if (this.resultsCount) {
+            this.resultsCount.textContent = 'Načítavam vozidlá...';
+        }
 
-        orderedCards.forEach((card) => {
-            const isVisible = this.matchesFilters(card, criteria);
-            card.hidden = !isVisible;
-            if (isVisible) {
-                visibleCount += 1;
+        try {
+            const response = await fetch(url.toString(), {
+                method: 'GET',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            });
+
+            if (!response.ok) {
+                if (this.resultsCount) {
+                    this.resultsCount.textContent = 'Nepodarilo sa načítať vozidlá.';
+                }
+                return;
             }
-            this.grid.appendChild(card);
+
+            const data = await response.json();
+
+            // Ignoruje staršiu odpoveď, ak medzitým používateľ zmenil filter znova
+            if (currentRequest !== this.requestCounter) {
+                return;
+            }
+
+            this.renderCars(data);
+        } catch (error) {
+            if (this.resultsCount) {
+                this.resultsCount.textContent = 'Chyba pri načítaní vozidiel zo servera.';
+            }
+        }
+    }
+
+    /**
+     * Vykreslí karty vozidiel z JSON odpovede priamo do DOM bez použitia innerHTML.
+     *
+     * @param {Object} data
+     */
+    renderCars(data) {
+        const cars = Array.isArray(data.cars) ? data.cars : [];
+        const fragment = document.createDocumentFragment();
+
+        cars.forEach((car) => {
+            fragment.appendChild(this.buildCarCard(car, Boolean(data.isLoggedIn), Boolean(data.isAdmin)));
         });
 
-        this.updateResultsCounter(visibleCount, this.cards.length);
-        this.emptyState.hidden = visibleCount > 0;
+        this.grid.replaceChildren(fragment);
+        this.updateResultsCounter(cars.length, Number(data.total || 0));
+        this.emptyState.hidden = cars.length > 0;
+    }
+
+    /**
+     * Vytvorí DOM štruktúru jednej karty vozidla z JSON objektu.
+     *
+     * @param {Object} car
+     * @param {boolean} isLoggedIn
+     * @param {boolean} isAdmin
+     * @returns {HTMLElement}
+     */
+    buildCarCard(car, isLoggedIn, isAdmin) {
+        const article = document.createElement('article');
+        article.className = 'car-card';
+
+        const imageWrapper = document.createElement('div');
+        imageWrapper.className = 'car-image-wrapper';
+
+        const img = document.createElement('img');
+        img.src = car.image;
+        img.alt = car.title;
+        img.className = 'car-image';
+        imageWrapper.appendChild(img);
+
+        const body = document.createElement('div');
+        body.className = 'car-body';
+
+        const title = document.createElement('h2');
+        title.className = 'car-title';
+        title.textContent = car.title;
+
+        const category = document.createElement('p');
+        category.className = 'car-category';
+        category.textContent = car.category;
+
+        const price = document.createElement('p');
+        price.className = 'car-price';
+        const priceSpan = document.createElement('span');
+        priceSpan.textContent = '/ deň';
+        price.append(document.createTextNode(`${formatCurrency(Number(car.price))} `), priceSpan);
+
+        const specs = document.createElement('ul');
+        specs.className = 'car-specs';
+
+        const mileageText = `${Number(car.mileage).toLocaleString('sk-SK')} km`;
+        const specItems = [
+            { icon: '⏱', text: mileageText },
+            { icon: '⚙', text: car.transmission },
+            { icon: '👥', text: `${car.seats} osôb` },
+            { icon: '🏁', text: car.feature },
+        ];
+
+        specItems.forEach((spec) => {
+            const li = document.createElement('li');
+            const iconSpan = document.createElement('span');
+            iconSpan.textContent = spec.icon;
+            li.append(iconSpan, document.createTextNode(` ${spec.text}`));
+            specs.appendChild(li);
+        });
+
+        const actions = document.createElement('div');
+        actions.className = 'card-actions';
+
+        const reserveLink = document.createElement('a');
+        reserveLink.href = car.reserveUrl;
+        reserveLink.className = 'btn-card btn-card-active';
+        reserveLink.textContent = isLoggedIn ? 'Rezervovať' : 'Prihlásiť sa a rezervovať';
+        actions.appendChild(reserveLink);
+
+        if (isAdmin && car.editUrl && car.deleteUrl) {
+            const editLink = document.createElement('a');
+            editLink.href = car.editUrl;
+            editLink.className = 'btn-card';
+            editLink.textContent = 'Upraviť';
+
+            const deleteLink = document.createElement('a');
+            deleteLink.href = car.deleteUrl;
+            deleteLink.className = 'btn-card btn-danger-card';
+            deleteLink.textContent = 'Vymazať';
+            deleteLink.addEventListener('click', (event) => {
+                if (!window.confirm('Naozaj chcete vymazať toto vozidlo?')) {
+                    event.preventDefault();
+                }
+            });
+
+            actions.append(editLink, deleteLink);
+        }
+
+        body.append(title, category, price, specs, actions);
+        article.append(imageWrapper, body);
+        return article;
     }
 
     /**
@@ -271,17 +364,17 @@ class CatalogFilterManager {
     }
 
     /**
-     * Obnoví predvolené hodnoty všetkých filtrov a triedenia.
+     * Obnoví predvolené hodnoty všetkých filtrov a načíta všetky vozidlá zo servera.
      */
     resetFilters() {
         if (this.searchInput) {
             this.searchInput.value = '';
         }
-        if (this.transmissionSelect) {
-            this.transmissionSelect.value = '';
-        }
         if (this.categorySelect) {
             this.categorySelect.value = '';
+        }
+        if (this.transmissionSelect) {
+            this.transmissionSelect.value = '';
         }
         if (this.maxPriceInput) {
             this.maxPriceInput.value = '';
@@ -293,7 +386,7 @@ class CatalogFilterManager {
             this.sortSelect.value = 'default';
         }
 
-        this.applyFiltersAndSort();
+        this.fetchFilteredCars();
     }
 }
 
@@ -557,6 +650,96 @@ class ReservationCalculator {
         }
     }
 }
+/**
+ * Zabezpečuje asynchrónnu (AJAX) zmenu stavu rezervácie priamo na karte pre administrátora.
+ */
+class ReservationStatusManager {
+    constructor(selectElements) {
+        this.selects = Array.from(selectElements);
+        this.bindEvents();
+    }
+
+    bindEvents() {
+        this.selects.forEach((select) => {
+            select.addEventListener('change', () => this.handleStatusChange(select));
+        });
+    }
+
+    /**
+     * Odošle nový stav rezervácie na server cez fetch() a zobrazí spätnú väzbu.
+     *
+     * @param {HTMLSelectElement} select
+     */
+    async handleStatusChange(select) {
+        const id = parseInt(select.dataset.id || '0', 10);
+        const url = select.dataset.url || '';
+        const prevStatus = select.dataset.prevStatus || '';
+        const newStatus = select.value;
+        const feedback = select.parentElement?.querySelector('.status-feedback');
+
+        if (!id || !url) {
+            return;
+        }
+
+        select.disabled = true;
+        this.setFeedback(feedback, 'Ukladám...', '');
+
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({
+                    id: id,
+                    status: newStatus,
+                }),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.ok) {
+                select.value = prevStatus;
+                this.setFeedback(feedback, data.error || 'Nepodarilo sa uložiť stav.', 'is-error');
+                return;
+            }
+
+            select.dataset.prevStatus = data.status;
+            this.setFeedback(feedback, 'Uložené ✓', 'is-success');
+
+            window.setTimeout(() => {
+                if (feedback && feedback.textContent === 'Uložené ✓') {
+                    this.setFeedback(feedback, '', '');
+                }
+            }, 2500);
+        } catch (error) {
+            select.value = prevStatus;
+            this.setFeedback(feedback, 'Chyba spojenia so serverom.', 'is-error');
+        } finally {
+            select.disabled = false;
+        }
+    }
+
+    /**
+     * Aktualizuje stavovú správu pod roletkou.
+     *
+     * @param {HTMLElement|null|undefined} element
+     * @param {string} message
+     * @param {string} stateClass
+     */
+    setFeedback(element, message, stateClass) {
+        if (!element) {
+            return;
+        }
+        element.textContent = message;
+        element.classList.remove('is-success', 'is-error');
+        if (stateClass !== '') {
+            element.classList.add(stateClass);
+        }
+    }
+}
 
 /**
  * Inicializuje príslušné JavaScript moduly podľa prvkov prítomných na aktuálnej stránke.
@@ -570,6 +753,11 @@ function initCarentApp() {
     const reservationForm = document.getElementById('reservation-form');
     if (reservationForm) {
         new ReservationCalculator(reservationForm);
+    }
+
+    const statusSelects = document.querySelectorAll('.status-select');
+    if (statusSelects.length > 0) {
+        new ReservationStatusManager(statusSelects);
     }
 }
 

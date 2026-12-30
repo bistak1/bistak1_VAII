@@ -1,7 +1,11 @@
 <?php
 
 /** @var \Framework\Support\LinkGenerator $link */
+/** @var \Framework\Auth\AppUser $user */
 /** @var \App\Models\Reservation[] $reservations */
+
+$statuses = \App\Controllers\ReservationController::ALLOWED_STATUSES;
+$statusUpdateUrl = $link->url('reservation.updateStatus');
 ?>
 <section class="filter-section">
     <div class="container">
@@ -60,7 +64,24 @@
                             </li>
                             <li>
                                 <span>📌 Stav</span>
-                                <strong><?= e($reservation->getStatus()) ?></strong>
+                                <?php if ($user->isLoggedIn() && $user->isAdmin()) : ?>
+                                    <select class="status-select"
+                                            aria-label="Stav rezervácie"
+                                            data-id="<?= $reservation->getId() ?>"
+                                            data-url="<?= e($statusUpdateUrl) ?>"
+                                            data-prev-status="<?= e($reservation->getStatus()) ?>">
+                                        <?php foreach ($statuses as $statusOption) : ?>
+                                            <option value="<?= e($statusOption) ?>"
+                                                    <?= $reservation->getStatus() === $statusOption
+                                                            ? 'selected' : '' ?>>
+                                                <?= e($statusOption) ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <small class="status-feedback" aria-live="polite"></small>
+                                <?php else : ?>
+                                    <strong><?= e($reservation->getStatus()) ?></strong>
+                                <?php endif; ?>Ł
                             </li>
                             <li>
                                 <span>✉ E-mail</span>

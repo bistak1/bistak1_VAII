@@ -23,7 +23,7 @@
                 <select id="filter-category">
                     <option value="">Všetky kategórie</option>
                     <?php foreach ($categories as $category) : ?>
-                        <option value="<?= e($category->getName()) ?>">
+                        <option value="<?= $category->getId() ?>">
                             <?= e($category->getName()) ?>
                         </option>
                     <?php endforeach; ?>
@@ -93,7 +93,8 @@
             </div>
         </div>
 
-        <div class="car-grid" id="catalog-car-grid">
+        <div class="car-grid" id="catalog-car-grid"
+             data-filter-url="<?= e($link->url('home.filter')) ?>">
             <?php foreach ($cars as $car) : ?>
                 <?php
                 $category = $car->getCategory();

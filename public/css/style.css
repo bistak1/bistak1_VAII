@@ -732,6 +732,41 @@ button.btn-card {
     font-size: 0.9rem;
 }
 
+.status-select {
+    width: 100%;
+    padding: 5px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-white);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-dark);
+    cursor: pointer;
+    margin-top: 2px;
+}
+
+.status-select:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.status-feedback {
+    font-size: 0.72rem;
+    min-height: 1em;
+    color: var(--text-muted);
+}
+
+.status-feedback.is-success {
+    color: #15803d;
+    font-weight: 600;
+}
+
+.status-feedback.is-error {
+    color: #dc3545;
+    font-weight: 600;
+}
+
 /* ==========================================================================
    8. RESPONZIVITA
    ========================================================================== */

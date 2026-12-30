@@ -29,7 +29,7 @@ class HomeController extends BaseController
      */
     public function authorize(Request $request, string $action): bool
     {
-        if (in_array($action, ['index', 'catalog'], true)) {
+        if (in_array($action, ['index', 'catalog', 'filter'], true)) {
             return true;
         }
 
@@ -59,6 +59,98 @@ class HomeController extends BaseController
         $cars = Car::getAll(orderBy: 'id DESC');
         $categories = Category::getAll(orderBy: 'name ASC');
         return $this->html(compact('cars', 'categories'));
+    }
+
+    /**
+     * Filters and sorts catalog vehicles asynchronously via AJAX (JSON response).
+     *
+     * @param Request $request The incoming GET request with filter criteria.
+     * @return Response JSON response containing matching cars and counts.
+     * @throws Exception If the database query fails.
+     */
+    public function filter(Request $request): Response
+    {
+        $query = trim((string)$request->get('query'));
+        $categoryId = (int)$request->get('category');
+        $transmission = trim((string)$request->get('transmission'));
+        $maxPriceRaw = trim((string)$request->get('maxPrice'));
+        $minSeats = (int)$request->get('minSeats');
+        $sortBy = trim((string)$request->get('sort'));
+
+        $conditions = [];
+        $params = [];
+
+        if ($query !== '') {
+            $conditions[] = '(title LIKE ? OR feature LIKE ?)';
+            $likeValue = '%' . $query . '%';
+            $params[] = $likeValue;
+            $params[] = $likeValue;
+        }
+
+        if ($categoryId > 0) {
+            $conditions[] = 'category_id = ?';
+            $params[] = $categoryId;
+        }
+
+        if (in_array($transmission, self::ALLOWED_TRANSMISSIONS, true)) {
+            $conditions[] = 'transmission = ?';
+            $params[] = $transmission;
+        }
+
+        if ($maxPriceRaw !== '' && is_numeric($maxPriceRaw) && (float)$maxPriceRaw >= 0) {
+            $conditions[] = 'price <= ?';
+            $params[] = (float)$maxPriceRaw;
+        }
+
+        if ($minSeats > 0) {
+            $conditions[] = 'seats >= ?';
+            $params[] = $minSeats;
+        }
+
+        $orderBy = match ($sortBy) {
+            'price-asc' => 'price ASC',
+            'price-desc' => 'price DESC',
+            'mileage-asc' => 'mileage ASC',
+            'title-asc' => 'title ASC',
+            default => 'id DESC',
+        };
+
+        $whereClause = !empty($conditions) ? implode(' AND ', $conditions) : null;
+        $cars = Car::getAll($whereClause, $params, $orderBy);
+        $totalCount = Car::getCount();
+
+        $isLoggedIn = $this->user->isLoggedIn();
+        $isAdmin = $isLoggedIn && $this->user->isAdmin();
+
+        $items = [];
+        foreach ($cars as $car) {
+            $category = $car->getCategory();
+            $items[] = [
+                'id' => $car->getId(),
+                'title' => $car->getTitle(),
+                'category' => $category !== null ? $category->getName() : 'Osobné auto',
+                'price' => $car->getPrice(),
+                'mileage' => $car->getMileage(),
+                'transmission' => $car->getTransmission(),
+                'seats' => $car->getSeats(),
+                'feature' => $car->getFeature(),
+                'image' => $car->getImage(),
+                'reserveUrl' => $isLoggedIn
+                    ? $this->url('reservation.create', ['car' => $car->getId()])
+                    : $this->url('auth.login'),
+                'editUrl' => $isAdmin ? $this->url('home.edit', ['id' => $car->getId()]) : null,
+                'deleteUrl' => $isAdmin ? $this->url('home.delete', ['id' => $car->getId()]) : null,
+            ];
+        }
+
+        return $this->json([
+            'ok' => true,
+            'total' => $totalCount,
+            'count' => count($items),
+            'isLoggedIn' => $isLoggedIn,
+            'isAdmin' => $isAdmin,
+            'cars' => $items,
+        ]);
     }
 
     /**

@@ -9,6 +9,7 @@ use Exception;
 use Framework\Core\BaseController;
 use Framework\Http\Request;
 use Framework\Http\Responses\Response;
+use JsonException;
 
 /**
  * Class ReservationController
@@ -41,6 +42,10 @@ class ReservationController extends BaseController
 
         if ($this->user->isAdmin()) {
             return true;
+        }
+
+        if ($action === 'updateStatus') {
+            return false;
         }
 
         if (in_array($action, ['index', 'create'], true)) {
@@ -175,6 +180,61 @@ class ReservationController extends BaseController
         }
 
         return $this->redirect($this->url('reservation.index'));
+    }
+
+    /**
+     * Updates reservation status asynchronously via AJAX (admin only).
+     *
+     * @param Request $request The incoming JSON POST request.
+     * @return Response JSON response with updated status or error message.
+     * @throws Exception If database update fails.
+     */
+    public function updateStatus(Request $request): Response
+    {
+        if (!$request->isPost()) {
+            return $this->json(['error' => 'Povolená je len metóda POST.'])
+                ->setStatusCode(405);
+        }
+
+        try {
+            $payload = $request->json();
+        } catch (JsonException) {
+            return $this->json(['error' => 'Neplatný JSON formát požiadavky.'])
+                ->setStatusCode(400);
+        }
+
+        if (!is_object($payload)) {
+            return $this->json(['error' => 'Neplatné telo požiadavky.'])
+                ->setStatusCode(400);
+        }
+
+        $id = isset($payload->id) ? (int)$payload->id : 0;
+        $status = isset($payload->status) ? trim((string)$payload->status) : '';
+
+        if ($id < 1) {
+            return $this->json(['error' => 'Neplatné ID rezervácie.'])
+                ->setStatusCode(400);
+        }
+
+        $reservation = Reservation::getOne($id);
+        if ($reservation === null) {
+            return $this->json(['error' => 'Rezervácia nebola nájdená.'])
+                ->setStatusCode(404);
+        }
+
+        if (!in_array($status, self::ALLOWED_STATUSES, true)) {
+            return $this->json(['error' => 'Neplatný stav rezervácie.'])
+                ->setStatusCode(422);
+        }
+
+        $reservation->setStatus($status);
+        $reservation->save();
+
+        return $this->json([
+            'ok' => true,
+            'id' => $reservation->getId(),
+            'status' => $reservation->getStatus(),
+        ]);
     }
 
     /**
